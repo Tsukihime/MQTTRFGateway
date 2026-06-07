@@ -14,7 +14,7 @@ MQTTGatewayReceiver<2048> receiver(
 const uint16_t NODE_ID   = 1;       // ID этого узла (приёмник)
 const uint8_t NETWORK_ID = 42;      // ID сети (должен совпадать с передатчиком)
 const uint8_t FREQUENCY  = RF69_433MHZ;
-const char ENCRYPTION_KEY[16] = "MQTTGateway_42"; // Ключ шифрования (NULL = без шифрования)
+const char ENCRYPTION_KEY[17] = { "MQTTGateway_42MY" }; // Ключ шифрования (NULL = без шифрования)
 
 RFM69 rfm69(4, 5);
 
@@ -74,7 +74,7 @@ void Radio::loop() {
 
     if (rfm69.receiveDone()) {
         // IMPORTANT: parse packet BEFORE sendACK() — after ACK the library overwrites rfm69.DATA/DATALEN
-        int8_t rssi_to_send = static_cast<int8_t>(rfm69.RSSI); 
+        int8_t rssi_to_send = static_cast<int8_t>(rfm69.RSSI);
         if (!receiver.parsePacket(rfm69.DATA, rfm69.DATALEN)) {
             sendUnparsedPacket(rfm69.DATA, rfm69.DATALEN);
         }
