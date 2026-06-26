@@ -3,7 +3,7 @@
 #include <RFM69.h>
 #include "MQTT.h"
 #include "Config.h"
-#include "lib/MQTTGateway.hpp"
+#include <MQTTGateway.h>
 
 MQTTGatewayReceiver<2048> receiver(
     [](const char* topic, uint8_t* payload, uint16_t payload_length, bool retained) {
