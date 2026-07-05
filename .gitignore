@@ -6,4 +6,5 @@
 .vscode/extensions.json
 compress_to_gzip.cmd
 CMakeLists.txt
-data/*.gz
+webpage/*.gz
+src/webpage_embed.h

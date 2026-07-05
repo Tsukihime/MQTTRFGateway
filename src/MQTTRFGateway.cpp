@@ -11,6 +11,21 @@ Ticker ticker;
 Ticker ticker_log;
 ApSettingsManager apManager;
 
+#include "webpage_embed.h"
+
+void setupWebpage() {
+    apManager.server.on("/", HTTP_GET, [](AsyncWebServerRequest *request) {
+        AsyncWebServerResponse *response = request->beginResponse_P(
+            200, 
+            "text/html",
+            INDEX_HTML_GZ, 
+            INDEX_HTML_GZ_LEN
+        );
+        response->addHeader("Content-Encoding", "gzip");
+        request->send(response);
+    });
+}
+
 void setup() {
     Serial.begin(115200);
     Serial.println();
@@ -27,6 +42,7 @@ void setup() {
 
     apManager.begin(Config::getDeviceName());
     apManager.setCustomParameters(customParameters);
+    setupWebpage();
 
     MQTT::init(
         apManager.getParameter("mqttServer").c_str(), 

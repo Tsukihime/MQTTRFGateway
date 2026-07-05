@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Журнал</title>
+  <link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAQAAAD9CzEMAAAACXBIWXMAATr1AAE69QGXCHZXAAAA1ElEQVR42u3XvQ2EMAyG4XeLVN4jC9wmDJdxvIKl9IzANScKfuTCzuk48Fci8UgxJDFP3a8kIadVaVhCGpWDemEsSbEjorEkprGpgqYCStk211IBQ/4X6Fgg3QM6FQmk0k+B9UGkBPsRoCBrhgAvdG33NAKAifnzRcxMyYBDxAGHiAM+EQd8Ig74RBzYE0q5AOAs0QWa7L9e9sn80QTFNlEkuFU4x6shwc3OB/K26+IsUeDACTT58mfy+GtLQVMvXkr58vUdau4AMniEGjoEPpP07eoNUZ4QR6dQ+goAAAAASUVORK5CYII=">
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #f0f0f0;
+      color: #333;
+      margin: 0;
+      padding: 10px;
+    }
+
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+      background: white;
+      border-radius: 6px;
+      box-shadow: 0 0 8px rgba(0, 0, 0, 0.1);
+      height: 95vh;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    .header {
+      padding: 12px 16px;
+      background: #fafafa;
+      border-bottom: 1px solid #ccc;
+      border-top-left-radius: 6px;
+      border-top-right-radius: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 18px;
+      color: #333;
+    }
+
+    .console {
+      flex: 1;
+      overflow-y: auto;
+      padding: 15px;
+      font-family: monospace;
+      font-size: 14px;
+      line-height: 1.5;
+      background: #ffffff;
+    }
+
+    .line {
+      margin: 4px 0;
+      display: flex;
+    }
+
+    .timestamp {
+      color: #6c757d;
+      margin-right: 12px;
+      flex-shrink: 0;
+      font-weight: bold;
+    }
+
+    .message {
+      color: #333;
+      word-break: break-all;
+      overflow-wrap: break-word;
+    }
+
+    .btn {
+      padding: 6px 14px;
+      background: #28a745;
+      color: white;
+      border: none;
+      border-radius: 3px;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 14px;
+      transition: background-color 0.1s;
+    }
+
+    .btn:hover {
+      background: #218838;
+    }
+
+    .back-btn {
+      position: absolute;
+      top: 15px;
+      left: 15px;
+      padding: 5px 10px;
+      background: #6c757d;
+      color: white;
+      border: none;
+      border-radius: 3px;
+      cursor: pointer;
+      display: none;
+      font-size: 14px;
+    }
+    
+    .back-btn:hover {
+      background: #5a6268;
+    }
+
+    .last-update {
+      font-size: 12px;
+      color: #6c757d;
+      text-align: right;
+      padding: 8px 16px;
+      background: #fafafa;
+      border-top: 1px solid #ccc;
+      border-bottom-left-radius: 6px;
+      border-bottom-right-radius: 6px;
+    }
+
+    /* Автоматическая темная тема */
+    @media (prefers-color-scheme: dark) {
+      body {
+        background-color: #121212;
+        color: #e0e0e0;
+      }
+
+      .container {
+        background: #1e1e1e;
+        box-shadow: 0 0 8px rgba(0, 0, 0, 0.5);
+      }
+
+      .header {
+        background: #252525;
+        border-bottom: 1px solid #444;
+      }
+
+      h1 {
+        color: #58a6ff;
+      }
+
+      .console {
+        background: #1e1e1e;
+      }
+
+      .timestamp {
+        color: #81c784;
+      }
+
+      .message {
+        color: #e0e0e0;
+      }
+
+      .last-update {
+        background: #252525;
+        border-top: 1px solid #444;
+        color: #a0a0a0;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <button id="backBtn" class="back-btn">&larr; Назад</button>
+    
+    <div class="header">
+      <h1>● Журнал</h1>
+      <button id="settingsBtn" class="btn settings-btn">Настройки</button>
+    </div>
+
+    <div id="console" class="console"></div>
+    
+    <div id="lastUpdate" class="last-update">Ожидание данных...</div>
+  </main>
+
+<script>
+    const consoleEl = document.getElementById('console');
+    const lastUpdateEl = document.getElementById('lastUpdate');
+    const settingsBtn = document.getElementById('settingsBtn');
+
+    let lastDataHash = '';
+    const entries = new Map();
+
+    async function loadConsole() {
+        try {
+            const response = await fetch('/cvalues');
+            if (!response.ok) throw new Error('Ошибка загрузки');
+
+            const data = await response.json();
+            const currentHash = JSON.stringify(data);
+
+            if (currentHash === lastDataHash) return;
+
+            lastDataHash = currentHash;
+
+            for (const [id, value] of Object.entries(data)) {
+                entries.set(id, value);
+            }
+
+            const sortedEntries = Array.from(entries.entries())
+                .sort((a, b) => parseInt(a[0]) - parseInt(b[0]));
+
+            consoleEl.innerHTML = '';
+
+            if (sortedEntries.length === 0) {
+                consoleEl.innerHTML = '<div class="line" style="color:#dc3545; font-weight: bold;">Нет данных</div>';
+            } else {
+                for (const [id, value] of sortedEntries) {
+                    const date = new Date(parseInt(id));
+                    const hours = String(date.getUTCHours()).padStart(2, '0');
+                    const minutes = String(date.getUTCMinutes()).padStart(2, '0');
+                    const seconds = String(date.getUTCSeconds()).padStart(2, '0');
+                    
+                    const timeStr = `${hours}:${minutes}:${seconds}`;
+
+                    const line = document.createElement('div');
+                    line.className = 'line';
+                    line.innerHTML = `<span class="timestamp">[${timeStr}]</span><span class="message">${value}</span>`;
+                    consoleEl.appendChild(line);
+                }
+            }
+
+            lastUpdateEl.textContent = `Обновлено: ${new Date().toLocaleTimeString('ru-RU')}`;
+
+        } catch (e) {
+            consoleEl.innerHTML = `<div class="line" style="color:#dc3545; font-weight: bold;">Ошибка подключения к /cvalues</div>`;
+            console.error(e);
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        loadConsole();
+        setInterval(loadConsole, 2000);
+
+        settingsBtn.addEventListener('click', () => {
+            window.location.href = '/settings';
+        });
+    });
+</script>
+</body>
+</html>
