@@ -1,13 +1,15 @@
 #include "radio.h"
 #include <RF24.h>
 #include <RFM69.h>
-#include "MQTT.h"
 #include "Config.h"
 #include <MQTTGateway.h>
+#include <MqttConnectionManager.h>
+
+extern MqttConnectionManager mqtt;
 
 MQTTGatewayReceiver<2048> receiver(
     [](const char* topic, uint8_t* payload, uint16_t payload_length, bool retained) {
-        MQTT::publish(topic, payload, payload_length, retained);        
+        mqtt.publish(topic, payload, payload_length, retained);        
     }
 );
 
@@ -57,7 +59,7 @@ void Radio::init() {
 
 void sendUnparsedPacket(const uint8_t* packet, uint8_t payloadSize) {
     String topic = Config::getMqttPrefix() + "unparsed";
-    MQTT::publish(topic.c_str(), packet, payloadSize);
+    mqtt.publish(topic.c_str(), packet, payloadSize);
 }
 
 void Radio::loop() {

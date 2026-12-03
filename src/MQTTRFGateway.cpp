@@ -1,15 +1,16 @@
 #include <ArduinoOTA.h>
 #include <Ticker.h>
 
-#include "MQTT.h"
 #include "radio.h"
 #include "Config.h"
 #include "Log.h"
 #include <ApSettingsManager.h>
+#include <MqttConnectionManager.h>
 
 Ticker ticker;
 Ticker ticker_log;
 ApSettingsManager apManager;
+MqttConnectionManager mqtt;
 
 #include "webpage_embed.h"
 
@@ -44,9 +45,11 @@ void setup() {
     apManager.setCustomParameters(customParameters);
     setupWebpage();
 
-    MQTT::init(
+    String mqttClientId = Config::getDeviceName() + "-" + Config::getDeviceId();
+    mqtt.begin(
         apManager.getParameter("mqttServer").c_str(), 
-        apManager.getParameter("mqttPort").toInt(), 
+        apManager.getParameter("mqttPort").toInt(),
+        mqttClientId.c_str(),
         apManager.getParameter("mqttLogin").c_str(), 
         apManager.getParameter("mqttPassword").c_str()
     );
@@ -55,9 +58,9 @@ void setup() {
     ArduinoOTA.begin();
     Radio::init();
 
-    ticker.once_scheduled(1, []() {
+    mqtt.onConnect([]() {
         String topic = Config::getMqttPrefix() + "log";
-        MQTT::publish(topic.c_str(), "Start!");
+        mqtt.publish(topic.c_str(), "Start!");
     });
 
     ticker_log.attach(5, []() {
@@ -69,6 +72,6 @@ void setup() {
 void loop() {
     apManager.handle();
     ArduinoOTA.handle();
-    MQTT::loop();
+    mqtt.loop();
     Radio::loop();
 }
