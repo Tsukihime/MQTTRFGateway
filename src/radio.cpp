@@ -1,4 +1,5 @@
 #include "radio.h"
+#include "Log.h"
 #include <RF24.h>
 #include <RFM69.h>
 #include "Config.h"
@@ -7,9 +8,20 @@
 
 extern MqttConnectionManager mqtt;
 
+void mqtt_log(const char* topic, const uint8_t* payload, unsigned int length) {
+    Serial.println("MQTT: Publish binary data: " + String(topic));
+    char data[256];
+    unsigned int safeLength = min(length, sizeof(data) - 1);
+    memcpy(data, payload, safeLength);
+    data[safeLength] = '\0';
+
+    Log::add(topic, String(data));
+}
+
 MQTTGatewayReceiver<2048> receiver(
     [](const char* topic, uint8_t* payload, uint16_t payload_length, bool retained) {
-        mqtt.publish(topic, payload, payload_length, retained);        
+        mqtt.publish(topic, payload, payload_length, retained);
+        mqtt_log(topic, payload, payload_length);
     }
 );
 
@@ -60,6 +72,7 @@ void Radio::init() {
 void sendUnparsedPacket(const uint8_t* packet, uint8_t payloadSize) {
     String topic = Config::getMqttPrefix() + "unparsed";
     mqtt.publish(topic.c_str(), packet, payloadSize);
+    mqtt_log(topic.c_str(), packet, payloadSize);
 }
 
 void Radio::loop() {
